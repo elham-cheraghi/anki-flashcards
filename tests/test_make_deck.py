@@ -5,12 +5,14 @@ uv run --with anki python -m unittest discover tests
 """
 import copy
 import json
+import os
 import re
 import shutil
 import sqlite3
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 import zipfile
 from pathlib import Path
@@ -91,16 +93,35 @@ class MakeDeck(unittest.TestCase):
             for name in names:
                 self.assertEqual(package.read(name), (ROOT / name).read_bytes(), name)
 
+    def with_media(self):
+        (self.folder / 'word.mp3').write_bytes(b'ID3 test sound')
+        (self.folder / 'word.JPG').write_bytes(b'test picture')
+        return self.change(2, audio=str(self.folder / 'word.mp3'), picture=str(self.folder / 'word.JPG'))
+
+    def test_sound_and_picture_are_packed(self):
+        fields = self.rows('SELECT flds FROM notes ORDER BY id', self.with_media())[2][0].split('\x1f')
+        speak, sound, back, cue = (fields[make_deck.FIELDS.index(name)] for name in ('Speak', 'Pronunciation', 'Meanings', 'Cue'))
+        with zipfile.ZipFile(self.folder / 'deck.apkg') as package:
+            names = json.loads(package.read('media'))
+            self.assertEqual([package.read(number) for number in names], [b'ID3 test sound', b'test picture'])
+        self.assertEqual((speak, sound), ('', f'[sound:{names["0"]}]'))
+        self.assertIn(f'<img src="{names["1"]}">', back)
+        self.assertIn(f'<img src="{names["1"]}">', cue)
+
     def test_website_uses_the_same_design(self):
         self.assertEqual(json.loads((ROOT / 'docs/note-types.json').read_text(encoding='utf-8')), json.loads(json.dumps(site_setup.setup())))
 
     @unittest.skipUnless(shutil.which('node'), 'Node.js is not installed')
     def test_website_makes_the_same_cards(self):
         query = 'SELECT guid, mid, tags, flds, sfld, csum, did, ord, due FROM notes JOIN cards ON nid = notes.id ORDER BY cards.id'
-        expected = self.rows(query, reverse=True)
-        subprocess.run(['node', ROOT / 'tests/build_with_site.mjs', ROOT / 'examples/cards.json', self.folder / 'site.apkg'], check=True)
-        with zipfile.ZipFile(self.folder / 'site.apkg') as package:
+        cards = self.with_media()
+        cards[2]['picture'] = str(shutil.copy(cards[2]['picture'], self.folder / 'picture.jpg'))
+        expected = self.rows(query, cards, reverse=True)
+        (self.folder / 'cards.json').write_text(json.dumps(cards), encoding='utf-8')
+        subprocess.run(['node', ROOT / 'tests/build_with_site.mjs', self.folder / 'cards.json', self.folder / 'site.apkg'], check=True)
+        with zipfile.ZipFile(self.folder / 'site.apkg') as package, zipfile.ZipFile(self.folder / 'deck.apkg') as skill:
             self.assertIsNone(package.testzip())
+            self.assertEqual(json.loads(package.read('media')), json.loads(skill.read('media')))
             package.extract('collection.anki2', self.folder)
         db = sqlite3.connect(self.folder / 'collection.anki2')
         self.addCleanup(db.close)
@@ -129,6 +150,18 @@ class MakeDeck(unittest.TestCase):
         self.assertEqual(col.fix_integrity()[1], True)
         load(EXAMPLES)
         self.assertEqual(col.note_count(), 4, 'importing twice must not copy cards')
+
+        # Somebody already learned a word, and now gets it again with a sound and a picture.
+        card = col.get_card(col.find_cards('Haus card:1')[0])
+        card.type, card.queue, card.ivl = 2, 2, 12
+        col.update_card(card)
+        time.sleep(1.1)  # Anki compares times in seconds
+        load(self.with_media())
+        card = col.get_card(card.id)
+        output = card.render_output()
+        self.assertEqual((col.note_count(), card.ivl), (4, 12), 'the learning progress must stay')
+        self.assertIn('<img src=', output.answer_text)
+        self.assertEqual([tag.filename for tag in output.question_av_tags], [name for name in os.listdir(col.media.dir()) if name.endswith('.mp3')])
 
 
 if __name__ == '__main__':

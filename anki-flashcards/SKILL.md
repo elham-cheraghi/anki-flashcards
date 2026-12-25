@@ -100,6 +100,8 @@ A list of cards. `language`, `word`, `type` and `meanings` are always required.
 
 `tags` is optional: `["food", "A1"]`.
 
+`audio` and `picture` are optional paths to files on this computer, for example `"picture": "photos/house.jpg"`. Use them when the user gives you a recording (mp3) or a picture (jpg, png) for a word. A picture also appears on the front of the reverse card, so it must not show the word. Without `audio`, the device reads the word aloud.
+
 ## Good to know
 
 - English and German cards go into separate decks, `Vocabulary::English` and `Vocabulary::German`.

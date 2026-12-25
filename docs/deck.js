@@ -10,11 +10,17 @@ const slugs = {
 };
 
 async function sha1(value) {
-  const bytes = new Uint8Array(await crypto.subtle.digest('SHA-1', new TextEncoder().encode(value)));
+  const bytes = new Uint8Array(await crypto.subtle.digest('SHA-1', typeof value === 'string' ? new TextEncoder().encode(value) : value));
   return [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-function fields(card, language, reverse) {
+/** A name for a sound or picture in Anki that no other file has. */
+async function mediaName(card, file) {
+  const word = card.word.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  return `vocabulary-${card.language}-${word}-${(await sha1(file.bytes)).slice(0, 8)}.${file.type}`;
+}
+
+function fields(card, language, reverse, names) {
   const word = card.word.trim();
   const article = card.language === 'de' && card.type === 'noun' ? card.article : '';
   const parts = [], cues = [];
@@ -34,8 +40,13 @@ function fields(card, language, reverse) {
     const credit = `<a href="${escape(card.source.url)}">${escape(card.source.name)}</a> (CC BY-SA 4.0)`;
     links = card.source.name === language.dictionary ? credit : `${links} · Meaning: ${credit}`;
   }
-  return [article ? `<span class="${article}">${article}</span> ${text(word)}` : text(word), article ? `${article} ${word}` : word,
-    text(card.pronunciation), text(card.type), text(card.forms), parts.join(''), text(card.note), links, cues.join(''), reverse ? 'yes' : ''];
+  for (const [kind, title] of [['audio', 'Sound'], ['picture', 'Picture']]) {
+    const credit = card[kind]?.credit;
+    if (credit) links += ` · ${title}: <a href="${escape(credit.url)}">${escape(credit.name)}</a> (${escape(credit.license)})`;
+  }
+  const sound = names.audio ? `[sound:${names.audio}]` : '', picture = names.picture ? `<div class="picture"><img src="${names.picture}"></div>` : '';
+  return [article ? `<span class="${article}">${article}</span> ${text(word)}` : text(word), sound ? '' : article ? `${article} ${word}` : word,
+    [text(card.pronunciation), sound].filter(Boolean).join(' '), text(card.type), text(card.forms), picture + parts.join(''), text(card.note), links, picture + cues.join(''), reverse ? 'yes' : ''];
 }
 
 async function deflate(bytes) {
@@ -76,7 +87,7 @@ async function zip(files) {
   return new Uint8Array(await new Blob([...chunks, ...directory, end]).arrayBuffer());
 }
 
-/** cards: a list in the format of SKILL.md. SQL: the loaded sql.js library. setup: the contents of note-types.json. */
+/** cards: a list in the format of SKILL.md, with { bytes, type, credit } as `audio` and `picture`. SQL: the loaded sql.js library. setup: the contents of note-types.json. */
 export async function buildDeck(cards, { SQL, setup, reverse = false }) {
   const stamp = Date.now(), now = Math.floor(stamp / 1000);
   const used = Object.keys(setup.languages).filter((code) => cards.some((card) => card.language === code));
@@ -88,8 +99,11 @@ export async function buildDeck(cards, { SQL, setup, reverse = false }) {
   const db = new SQL.Database();
   db.run(setup.schema);
   db.run('INSERT INTO col VALUES (1,?,?,?,11,0,0,0,?,?,?,?,?)', [now, stamp, stamp, ...[conf, models, decks, setup.options, {}].map((one) => JSON.stringify(one))]);
+  const media = new Map();
   for (const [i, card] of cards.entries()) {
-    const language = setup.languages[card.language], values = fields(card, language, reverse);
+    const names = {};
+    for (const kind of ['audio', 'picture']) if (card[kind]) media.set(names[kind] = await mediaName(card, card[kind]), card[kind].bytes);
+    const language = setup.languages[card.language], values = fields(card, language, reverse, names);
     const guid = (await sha1([card.language, card.word.trim(), card.type, card.article ?? ''].join('|'))).slice(0, 16);
     const plain = `${card.language === 'de' && card.type === 'noun' && card.article ? `${card.article} ` : ''}${card.word.trim()}`;
     db.run('INSERT INTO notes VALUES (?,?,?,?,-1,?,?,?,?,0,?)',
@@ -100,5 +114,6 @@ export async function buildDeck(cards, { SQL, setup, reverse = false }) {
   }
   const bytes = db.export();
   db.close();
-  return zip([['collection.anki2', bytes], ['media', new TextEncoder().encode('{}')]]);
+  const list = JSON.stringify(Object.fromEntries([...media.keys()].map((name, i) => [i, name])));
+  return zip([['collection.anki2', bytes], ...[...media.values()].map((file, i) => [String(i), file]), ['media', new TextEncoder().encode(list)]]);
 }

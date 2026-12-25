@@ -76,25 +76,49 @@ function headword(line) {
   return { forms, gender: line.querySelector('.gender')?.textContent.trim()[0], plain: line.textContent };
 }
 
+/** The sounds in a pronunciation section: written ones such as /haʊs/ and recordings. */
+function sounds(node) {
+  const about = (label) => ({ american: /\b(US|General American|GenAm)\b/.test(label), label });
+  const written = [...node.querySelectorAll('li')].flatMap((item) => {
+    const sound = item.querySelector(':scope > .IPA')?.textContent.match(/\/[^/]+\//)?.[0];
+    return sound ? [{ sound: sound.replace(/[.͡]/g, '').replaceAll('ɹ', 'r'), ...about(item.textContent) }] : [];
+  });
+  const recorded = [...node.querySelectorAll('.audiotable')].flatMap((table) => {
+    const sources = [...table.querySelectorAll('source')];
+    const address = (sources.find((one) => one.type === 'audio/mpeg') ?? sources[0])?.getAttribute('src');
+    if (!address) return [];
+    const url = new URL(address, 'https://en.wiktionary.org').href.split('?')[0], parts = url.split('/');
+    const file = decodeURIComponent(parts.includes('transcoded') ? parts.at(-2) : parts.at(-1));
+    return [{ url, file, site: 'en.wiktionary.org', ...about(table.textContent) }];
+  });
+  return { written, recorded };
+}
+
+/** The best sound for a word type: "record" sounds different as a noun and as a verb. Then American, then the first. */
+function best(list, type) {
+  const score = ({ american, label }) => (american ? 1 : 0) + (new RegExp(`\\b${type}\\b`, 'i').test(label) ? 4 : /\b(noun|verb|adjective|adverb)\b/i.test(label) ? -4 : 0);
+  return [...list].sort((a, b) => score(b) - score(a))[0];
+}
+
 /** All entries on a page: { en: [...], de: [...] }. Simple English Wiktionary has no language headings. */
 function entries(root, only) {
   const found = { en: [], de: [] };
-  let language = only, entry = null, sounds = false;
-  const ipa = { en: [], de: [] };
+  let language = only, entry = null, section = null;
+  const sections = { en: [], de: [] };
   for (const node of root?.children ?? []) {
     const title = node.matches('.mw-heading') ? node.querySelector('h2, h3, h4, h5, h6') : null;
     if (title) {
       const name = title.textContent.trim();
       if (title.tagName === 'H2' && !only) language = SECTIONS[name];
       const type = name.toLowerCase().replace(/ \d+$/, '');
-      sounds = type === 'pronunciation';
-      entry = language && TYPES.includes(type) ? { type, line: null, meanings: [] } : null;
+      section = language && type === 'pronunciation' ? { written: [], recorded: [] } : null;
+      if (section) sections[language].push(section);
+      entry = language && TYPES.includes(type) ? { type, line: null, meanings: [], sounds: sections[language].at(-1) } : null;
       if (entry) found[language].push(entry);
-    } else if (sounds && language) {
-      node.querySelectorAll('li').forEach((item) => {
-        const sound = item.querySelector(':scope > .IPA')?.textContent.match(/\/[^/]+\//)?.[0];
-        if (sound) ipa[language].push({ sound: sound.replace(/[.͡]/g, '').replaceAll('ɹ', 'r'), american: /\b(US|General American|GenAm)\b/.test(item.textContent) });
-      });
+    } else if (section) {
+      const { written, recorded } = sounds(node);
+      section.written.push(...written);
+      section.recorded.push(...recorded);
     } else if (entry) {
       const line = node.querySelector('.headword-line');
       if (line && !entry.line) entry.line = headword(line);
@@ -103,7 +127,7 @@ function entries(root, only) {
   }
   for (const code of ['en', 'de']) {
     found[code] = found[code].filter((one) => one.meanings.length);
-    found[code].sound = (ipa[code].find((one) => one.american) ?? ipa[code][0])?.sound ?? '';
+    for (const one of found[code]) one.sounds ??= sections[code][0] ?? { written: [], recorded: [] };
   }
   return found;
 }
@@ -150,7 +174,8 @@ function cards(language, word, full, simple) {
     merged.push({
       language, word, article, entryType: entry.type,
       type: language === 'en' && entry.type === 'verb' && word.includes(' ') ? 'phrasal verb' : entry.type,
-      pronunciation: language === 'en' ? full.sound || simple?.sound || '' : '',
+      pronunciation: language === 'en' ? (best(known.sounds.written, entry.type) ?? best(entry.sounds.written, entry.type))?.sound ?? '' : '',
+      recording: best(known.sounds.recorded, entry.type) ?? best(entry.sounds.recorded, entry.type),
       forms: grammar(language, word, known), meanings: [...entry.meanings],
       source: { name: site === 'simple' ? 'Simple English Wiktionary' : 'Wiktionary', url: `https://${site}.wiktionary.org/wiki/${encodeURIComponent(word.replaceAll(' ', '_'))}` },
     });

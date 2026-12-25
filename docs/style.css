@@ -18,6 +18,11 @@ textarea{display:block;width:100%;padding:16px 18px;border:1px solid var(--contr
 textarea::placeholder{color:var(--soft);opacity:.75}
 textarea:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:transparent}
 #hint{margin:8px 0 0;color:var(--soft);font-size:15px}
+#speak{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px;color:var(--soft)}
+#speak button,.sound,.own{padding:5px 13px;border:1px solid var(--line);border-radius:20px;background:var(--surface);color:var(--text);font-size:15px;cursor:pointer}
+#speak button:hover,.sound:hover,.own:hover{border-color:var(--accent)}
+#speak button[aria-pressed=true]{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
+#hearing{font-size:15px}
 .row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;margin-top:20px}
 fieldset{display:flex;margin:0;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
 legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -37,9 +42,21 @@ fieldset input:focus-visible+span{outline:2px solid var(--accent)}
 .word .top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px}
 .word .switch{padding:4px 0;border:0;background:none;color:var(--accent);font-size:15px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .word .about{margin:2px 0 0;color:var(--soft);font-size:15px}
-.word h3{margin:20px 0 4px;color:var(--soft);font-size:15px;font-weight:400}
+.word h3{color:var(--soft);font-size:15px;font-weight:400}
 .word h3 b{color:var(--text);font-weight:600}
 .word h3 .die,.word h3 .der,.word h3 .das{font-weight:600}
+.type{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin:20px 0 4px}
+.type h3{margin:0}
+.sound{padding:2px 11px}
+.pictures{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:10px 0 4px 34px;color:var(--soft);font-size:15px}
+.pictures button{position:relative;width:84px;height:64px;padding:0;border:0;border-radius:8px;background:var(--tint);cursor:pointer}
+.pictures img{display:block;width:100%;height:100%;border-radius:8px;object-fit:cover}
+.pictures button:hover{outline:1px solid var(--control);outline-offset:2px}
+.pictures button[aria-pressed=true]{outline:3px solid var(--accent);outline-offset:2px}
+.pictures button[aria-pressed=true]:after{content:"✓";position:absolute;top:4px;right:4px;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-size:13px;font-weight:700}
+.own{position:relative;overflow:hidden}
+.own input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.own:focus-within{outline:2px solid var(--accent);outline-offset:3px}
 .meaning{display:grid;grid-template-columns:22px 1fr;gap:0 12px;margin-inline:-12px;padding:10px 12px;border-radius:10px;cursor:pointer}
 .meaning:hover{background:var(--tint)}
 input[type=checkbox]{width:20px;height:20px;margin:4px 0 0;accent-color:var(--accent);cursor:pointer}
@@ -64,5 +81,6 @@ footer p{margin:0 0 8px}
   .row .main,#bar .main{width:100%}
   fieldset{width:100%}fieldset label{flex:1;text-align:center}
   .word{padding:18px}
+  .pictures{margin-left:0}
   #bar>div{gap:8px 20px;padding-top:10px}
 }

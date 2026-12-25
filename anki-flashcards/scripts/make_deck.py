@@ -16,6 +16,7 @@ import sys
 import tempfile
 import time
 import zipfile
+from pathlib import Path
 from urllib.parse import quote
 
 # To add a language, add one entry here and its grammar rules to SKILL.md.
@@ -33,11 +34,14 @@ LANGUAGES = {
 }
 PARENT_DECK = ('Vocabulary', 1790000000200)
 ARTICLES = ('der', 'die', 'das')
+# Do not add, remove or rename fields: Anki would then skip words that people already have instead of updating them.
+# That is why a recording goes into Pronunciation (and Speak stays empty), and a picture into Meanings and Cue.
 FIELDS = ['Word', 'Speak', 'Pronunciation', 'Type', 'Forms', 'Meanings', 'Note', 'Dictionary', 'Cue', 'Reverse']
 
+SOUND = '''{{#Pronunciation}}<div class="sound">{{Pronunciation}}</div>{{/Pronunciation}}
+{{#Speak}}{{tts %s:Speak}}{{/Speak}}'''
 FRONT = '''<div class="word">{{Word}}</div>
-{{#Pronunciation}}<div class="sound">{{Pronunciation}}</div>{{/Pronunciation}}
-{{tts %s:Speak}}'''
+''' + SOUND
 BACK = '''<div class="word">{{Word}}</div>
 <div class="grammar">{{Type}}{{#Forms}} · {{Forms}}{{/Forms}}</div>
 <hr id="answer">
@@ -59,6 +63,7 @@ hr{margin:22px 0;border:0;border-top:1px solid var(--line)}
 .example{margin-top:10px;padding-left:14px;border-left:2px solid var(--accent);font-style:italic}
 .example b{color:var(--accent)}
 .english{display:block;color:var(--soft);font-size:15px;font-style:normal}
+.picture{margin:0 0 20px;text-align:center}.picture img{max-width:100%;max-height:260px;border-radius:10px}
 .note{padding:10px 14px;border:1px solid var(--line);border-radius:8px;font-size:15px}
 .link{margin-top:18px;font-size:14px;text-align:center}.link a{color:var(--accent)}
 .replay-button svg{width:34px;height:34px}.card>.replay-button,.soundLink{display:block;margin-top:14px;text-align:center}
@@ -105,6 +110,13 @@ def check(card, where):
                 raise CardError(f'{where}: every example needs "text"' + ('.' if language == 'en' else ' and its "english" translation.'))
 
 
+def media_name(card, path):
+    """A name for a sound or picture in Anki that no other file has."""
+    data = Path(path).read_bytes()
+    word = re.sub(r'[^a-z0-9]+', '-', card['word'].lower()).strip('-')
+    return f'vocabulary-{card["language"]}-{word}-{hashlib.sha1(data).hexdigest()[:8]}{Path(path).suffix.lower()}'
+
+
 def build_fields(card, reverse):
     language = LANGUAGES[card['language']]
     word = card['word'].strip()
@@ -120,16 +132,18 @@ def build_fields(card, reverse):
         meanings.append(f'<div class="meaning">{head}{examples}</div>')
         cues.append(f'<div class="meaning">{head}</div>')
     link = language['url'].format(quote(language['slug'](word), safe="-_'"))
+    sound = f'[sound:{media_name(card, card["audio"])}]' if card.get('audio') else ''
+    picture = f'<div class="picture"><img src="{media_name(card, card["picture"])}"></div>' if card.get('picture') else ''
     return [
-        shown, f'{article} {word}' if article else word, text(card.get('pronunciation')), text(card['type']), text(card.get('forms')),
-        ''.join(meanings), text(card.get('note')), f'<a href="{link}">{language["dictionary"]}</a>', ''.join(cues), 'yes' if reverse else '',
+        shown, '' if sound else f'{article} {word}' if article else word, ' '.join(filter(None, [text(card.get('pronunciation')), sound])), text(card['type']), text(card.get('forms')),
+        picture + ''.join(meanings), text(card.get('note')), f'<a href="{link}">{language["dictionary"]}</a>', picture + ''.join(cues), 'yes' if reverse else '',
     ]
 
 
 def make_model(language, now):
     template = lambda name, order, front, back: {
         'name': name, 'ord': order, 'qfmt': front, 'afmt': back, 'bqfmt': '', 'bafmt': '', 'did': None}
-    back = BACK + '\n{{tts %s:Speak}}' % language['voice']
+    back = BACK + '\n' + SOUND % language['voice']
     return {
         'id': language['model'], 'name': f'Vocabulary ({language["name"]})', 'type': 0, 'mod': now, 'usn': -1, 'sortf': 0,
         'did': language['deck'], 'tags': [], 'vers': [], 'css': CSS, 'latexPre': '', 'latexPost': '',
@@ -214,7 +228,10 @@ def build(cards, output, reverse=False, tag=None):
         db.close()
         with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED) as package:
             package.write(path, 'collection.anki2')
-            package.writestr('media', '{}')
+            media = {media_name(card, card[kind]): card[kind] for card in cards for kind in ('audio', 'picture') if card.get(kind)}
+            for i, file in enumerate(media.values()):
+                package.write(file, str(i))
+            package.writestr('media', json.dumps({str(i): name for i, name in enumerate(media)}))
     finally:
         if os.path.exists(path):
             os.remove(path)

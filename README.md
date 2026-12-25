@@ -2,7 +2,7 @@
 
 Turn a list of English or German words into an Anki deck. There are two ways:
 
-- **[The website](https://elham-cheraghi.github.io/anki-flashcards/):** type your words, pick the meanings you want, and download the deck. Nothing to install and no AI.
+- **[The website](https://elham-cheraghi.github.io/anki-flashcards/):** type or say your words, pick the meanings and pictures you want, and download the deck. Nothing to install and no AI.
 - **The skill for Claude:** write one short sentence, such as `Anki cards: curious, put off, Haus, ankommen`. It writes simpler definitions and an example for every meaning, and can choose words for you.
 
 Both make the same kind of cards in an `.apkg` file. Open it, and the cards are in Anki.
@@ -19,7 +19,8 @@ Everything is explained in English, for people who learn languages through Engli
 - The meanings, with example sentences
 - Grammar: past forms, plurals, prepositions and separable verbs
 - *der*, *die* and *das* in blue, red and green
-- The word read aloud by your device
+- The word spoken by a real person if there is a recording, otherwise read aloud by your device
+- A picture, if you choose one
 - A link to the word in Longman (English) or Wiktionary (German)
 
 English and German words go into separate decks. If you import a word again, its card is updated and your learning progress stays.
@@ -54,6 +55,8 @@ To see a finished deck first, open [`example.apkg`](examples/example.apkg) in An
 ## About the definitions
 
 **Website:** meanings and examples come from [Wiktionary](https://en.wiktionary.org) and [Simple English Wiktionary](https://simple.wiktionary.org) under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Every card links to its source. If you share a deck, keep these links. Some words have no example, and rare meanings are hidden until you open them.
+
+Recordings come from Wiktionary, and pictures from Wikipedia. Each card names their author and license. You can also use your own pictures, which stay on your device. Speaking works in browsers with speech recognition, such as Chrome, Edge and Safari; the browser may send what you say to its own speech service.
 
 **Skill:** the definitions are written by Claude in the simple style of a learner's dictionary. They are not copied from Longman, whose texts are protected by copyright; the link on each English card opens the original entry. This project is not connected to Longman or Anki.
 

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Anki flashcards from a list of words</title>
-  <meta name="description" content="Type English or German words, choose the meanings you want, and download a ready Anki deck.">
+  <meta name="description" content="Type or say English and German words, choose the meanings you want, and download an Anki deck with sound and pictures.">
   <meta name="color-scheme" content="light dark">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='9' y='3' width='18' height='22' rx='4' fill='%23b9a0f4'/%3E%3Crect x='5' y='7' width='18' height='22' rx='4' fill='%236b4fd8'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
@@ -14,13 +14,19 @@
   <main>
     <header>
       <h1>Words in, Anki deck out</h1>
-      <p>Type English or German words, pick the meanings you want to learn, and download the cards. Everything is explained in English.</p>
+      <p>Type English or German words, or say them. Pick the meanings you want to learn, and download cards with sound and pictures. Everything is explained in English.</p>
     </header>
 
     <form id="search">
       <label for="words">Your words</label>
       <textarea id="words" rows="3" placeholder="curious, put off, Haus, ankommen" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby="hint"></textarea>
       <p id="hint">Put a comma or a new line between words. Up to 40 at a time.</p>
+      <div id="speak" hidden>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>
+        <button type="button" data-speak="en" aria-pressed="false">Speak English</button>
+        <button type="button" data-speak="de" aria-pressed="false">Speak German</button>
+        <span id="hearing" role="status"></span>
+      </div>
       <div class="row">
         <fieldset>
           <legend>Language</legend>
@@ -47,7 +53,8 @@
   </aside>
 
   <footer>
-    <p>Meanings and examples come from <a href="https://en.wiktionary.org">Wiktionary</a> and <a href="https://simple.wiktionary.org">Simple English Wiktionary</a>, under the <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> license. The words you type are sent to Wiktionary to look them up, and nowhere else.</p>
+    <p>Meanings and examples come from <a href="https://en.wiktionary.org">Wiktionary</a> and <a href="https://simple.wiktionary.org">Simple English Wiktionary</a>, under the <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> license. Recordings and pictures come from Wikimedia projects, and each card names their author and license.</p>
+    <p>Your words are sent to Wiktionary and Wikipedia to look them up. Your own pictures stay on your device. If you speak, your browser may send the recording to its own speech service, such as Google’s or Apple’s.</p>
     <p>Not connected to Anki, Longman or Wiktionary. <a href="https://github.com/elham-cheraghi/anki-flashcards">Code on GitHub</a></p>
   </footer>
 </body>
