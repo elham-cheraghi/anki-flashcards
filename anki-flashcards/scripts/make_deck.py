@@ -156,6 +156,8 @@ CREATE TABLE graves (usn integer, oid integer, type integer);
 CREATE INDEX ix_notes_csum ON notes (csum);
 CREATE INDEX ix_cards_nid ON cards (nid);
 '''
+CONF = {'estTimes': True, 'activeDecks': [1], 'sortType': 'noteFld', 'timeLim': 0, 'sortBackwards': False, 'addToCur': True,
+        'curDeck': 1, 'newSpread': 0, 'dueCounts': True, 'collapseTime': 1200}
 DECK_OPTIONS = {'1': {
     'id': 1, 'name': 'Default', 'mod': 0, 'usn': 0, 'maxTaken': 60, 'autoplay': True, 'timer': 0, 'replayq': True, 'dyn': False,
     'new': {'delays': [1, 10], 'ints': [1, 4, 7], 'initialFactor': 2500, 'order': 1, 'perDay': 20, 'bury': True},
@@ -188,8 +190,7 @@ def build(cards, output, reverse=False, tag=None):
         language = LANGUAGES[code]
         decks[str(language['deck'])] = make_deck(f'{PARENT_DECK[0]}::{language["name"]}', language['deck'], now)
         models[str(language['model'])] = make_model(language, now)
-    conf = {'nextPos': len(cards) + 1, 'estTimes': True, 'activeDecks': [1], 'sortType': 'noteFld', 'timeLim': 0, 'sortBackwards': False,
-            'addToCur': True, 'curDeck': 1, 'newSpread': 0, 'dueCounts': True, 'curModel': str(LANGUAGES[used[0]]['model']), 'collapseTime': 1200}
+    conf = {**CONF, 'nextPos': len(cards) + 1, 'curModel': str(LANGUAGES[used[0]]['model'])}
 
     folder = tempfile.mkdtemp()
     path = os.path.join(folder, 'collection.anki2')

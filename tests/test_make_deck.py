@@ -6,7 +6,9 @@ uv run --with anki python -m unittest discover tests
 import copy
 import json
 import re
+import shutil
 import sqlite3
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -16,7 +18,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SKILL = ROOT / 'anki-flashcards'
 sys.path.insert(0, str(SKILL / 'scripts'))
+sys.path.insert(0, str(ROOT / 'tests'))
 import make_deck  # noqa: E402
+import site_setup  # noqa: E402
 
 EXAMPLES = json.loads((ROOT / 'examples/cards.json').read_text(encoding='utf-8'))
 
@@ -86,6 +90,21 @@ class MakeDeck(unittest.TestCase):
             self.assertEqual(names, files)
             for name in names:
                 self.assertEqual(package.read(name), (ROOT / name).read_bytes(), name)
+
+    def test_website_uses_the_same_design(self):
+        self.assertEqual(json.loads((ROOT / 'docs/note-types.json').read_text(encoding='utf-8')), json.loads(json.dumps(site_setup.setup())))
+
+    @unittest.skipUnless(shutil.which('node'), 'Node.js is not installed')
+    def test_website_makes_the_same_cards(self):
+        query = 'SELECT guid, mid, tags, flds, sfld, csum, did, ord, due FROM notes JOIN cards ON nid = notes.id ORDER BY cards.id'
+        expected = self.rows(query, reverse=True)
+        subprocess.run(['node', ROOT / 'tests/build_with_site.mjs', ROOT / 'examples/cards.json', self.folder / 'site.apkg'], check=True)
+        with zipfile.ZipFile(self.folder / 'site.apkg') as package:
+            self.assertIsNone(package.testzip())
+            package.extract('collection.anki2', self.folder)
+        db = sqlite3.connect(self.folder / 'collection.anki2')
+        self.addCleanup(db.close)
+        self.assertEqual(db.execute(query).fetchall(), expected)
 
     def test_import_in_anki(self):
         try:
