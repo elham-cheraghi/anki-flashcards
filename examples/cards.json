@@ -1,0 +1,33 @@
+[
+  {
+    "language": "en", "word": "curious", "type": "adjective", "pronunciation": "/ˈkjʊriəs/",
+    "forms": "more curious, most curious",
+    "meanings": [
+      {"definition": "wanting to know or learn about something", "examples": [{"text": "She was **curious** about how the machine worked."}]},
+      {"definition": "strange or unusual in an interesting way", "examples": [{"text": "We heard a **curious** noise in the garden."}]}
+    ],
+    "note": "Pattern: curious **about** something. The noun is **curiosity**."
+  },
+  {
+    "language": "en", "word": "put off", "type": "phrasal verb", "pronunciation": "/ˌpʊt ˈɔːf/",
+    "forms": "puts off, put off, put off",
+    "meanings": [
+      {"definition": "to decide to do something later than you planned", "examples": [{"text": "He **put off** the meeting until Friday."}]}
+    ],
+    "note": "Pattern: put off **doing** something."
+  },
+  {
+    "language": "de", "word": "Haus", "article": "das", "type": "noun", "forms": "die Häuser",
+    "meanings": [
+      {"translation": "house", "definition": "a building that people live in", "examples": [{"text": "Wir wohnen in einem kleinen **Haus**.", "english": "We live in a small house."}]}
+    ],
+    "note": "**nach Hause** = (going) home · **zu Hause** = at home"
+  },
+  {
+    "language": "de", "word": "ankommen", "type": "verb", "forms": "kommt an, kam an, ist angekommen",
+    "meanings": [
+      {"translation": "to arrive", "definition": "to get to the place you are going to", "examples": [{"text": "Der Zug **kommt** um acht Uhr **an**.", "english": "The train arrives at eight o'clock."}]}
+    ],
+    "note": "Separable verb: **an** goes to the end of the sentence."
+  }
+]
